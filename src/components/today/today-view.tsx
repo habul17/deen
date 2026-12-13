@@ -49,6 +49,15 @@ export function TodayView() {
 
   if (!times) return <NoLocation />;
 
+  // Minimal mode: nothing but the day's prayers, their times and a tick.
+  if (prefs.minimal) {
+    return (
+      <div className="flex flex-1 flex-col pt-4">
+        <PrayerList date={today} now={now} times={times} />
+      </div>
+    );
+  }
+
   const t = now.getTime();
   const current = FARD.find((k) => t >= times[k].start.getTime() && t < times[k].end.getTime()) ?? null;
   const next = FARD.find((k) => t < times[k].start.getTime()) ?? null;

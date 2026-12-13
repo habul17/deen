@@ -162,8 +162,10 @@ export function paintSky(root: HTMLElement, minute: number, frame: SkyFrame) {
     meta.name = "theme-color";
     document.head.appendChild(meta);
   }
-  meta.content = toHex(sky[0]);
+  // Minimal mode draws a flat background instead of the sky.
+  const plain = root.dataset.plain ? getComputedStyle(root).getPropertyValue("--plain-bg").trim() : "";
+  meta.content = plain || toHex(sky[0]);
 }
 
 /** Runs during HTML parsing, before the first paint, with the last sky this device saw. */
-export const skyBootScript = `(function(){try{var f=null;try{f=JSON.parse(localStorage.getItem(${JSON.stringify(SKY_STORAGE_KEY)}))}catch(e){}if(!f||!f.keys)f=${JSON.stringify(DEFAULT_FRAME)};var d=new Date(),r=document.documentElement;if(location.pathname.indexOf("/today")===0)r.dataset.veil="zones";(${paintSky.toString()})(r,d.getHours()*60+d.getMinutes(),f)}catch(e){}})()`;
+export const skyBootScript = `(function(){try{var f=null;try{f=JSON.parse(localStorage.getItem(${JSON.stringify(SKY_STORAGE_KEY)}))}catch(e){}if(!f||!f.keys)f=${JSON.stringify(DEFAULT_FRAME)};var d=new Date(),r=document.documentElement;try{var q=JSON.parse(localStorage.getItem("deen:prefs"));if(q&&q.minimal)r.dataset.plain=q.plainTheme||"auto"}catch(e){}if(location.pathname.indexOf("/today")===0)r.dataset.veil="zones";(${paintSky.toString()})(r,d.getHours()*60+d.getMinutes(),f)}catch(e){}})()`;

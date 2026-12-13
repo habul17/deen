@@ -8,12 +8,17 @@ type Prefs = {
   holdHintSeen: boolean;
   /** Strip the app down to today's prayers and Settings. */
   minimal: boolean;
+  /** Background for minimal mode: follow the device, or always light or dark. */
+  plainTheme: PlainTheme;
 };
+
+export type PlainTheme = "auto" | "light" | "dark";
 
 type PrefsState = Prefs & { loaded: boolean; load: () => void; set: (p: Partial<Prefs>) => void };
 
-const KEY = "deen:prefs";
-const DEFAULTS: Prefs = { arabicNames: false, holdHintSeen: false, minimal: false };
+export const PREFS_KEY = "deen:prefs";
+const KEY = PREFS_KEY;
+const DEFAULTS: Prefs = { arabicNames: false, holdHintSeen: false, minimal: false, plainTheme: "auto" };
 
 export const usePrefs = create<PrefsState>((setState, getState) => ({
   ...DEFAULTS,
@@ -28,9 +33,9 @@ export const usePrefs = create<PrefsState>((setState, getState) => ({
   },
   set(p) {
     setState(p);
-    const { arabicNames, holdHintSeen, minimal } = getState();
+    const { arabicNames, holdHintSeen, minimal, plainTheme } = getState();
     try {
-      localStorage.setItem(KEY, JSON.stringify({ arabicNames, holdHintSeen, minimal }));
+      localStorage.setItem(KEY, JSON.stringify({ arabicNames, holdHintSeen, minimal, plainTheme }));
     } catch {}
   },
 }));
