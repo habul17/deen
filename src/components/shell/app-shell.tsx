@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/store/app-store";
+import { usePrefs } from "@/store/prefs-store";
 import { Nav } from "./nav";
 import { SyncBadge } from "./sync-badge";
 import { Toaster } from "./toaster";
@@ -14,8 +15,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const hasUser = useApp((s) => Boolean(s.user));
   const router = useRouter();
   const pathname = usePathname();
+  const minimal = usePrefs((s) => s.loaded && s.minimal);
+  const hidden = minimal && (pathname.startsWith("/history") || pathname.startsWith("/stats"));
 
   useBootstrap();
+
+  // History and Stats are switched off in minimal mode, including from old links and bookmarks.
+  useEffect(() => {
+    if (hidden) router.replace("/today");
+  }, [hidden, router]);
 
   useEffect(() => {
     if (ready && hasUser && !onboarded && pathname !== "/onboarding") router.replace("/onboarding");
@@ -24,7 +32,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh">
       <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pt-[max(env(safe-area-inset-top),1rem)] pb-[calc(4.75rem+env(safe-area-inset-bottom))]">
-        {ready ? children : <div className="flex-1" aria-busy />}
+        {ready && !hidden ? children : <div className="flex-1" aria-busy />}
       </main>
       <Nav />
       <SyncBadge />

@@ -481,10 +481,14 @@ function AppearanceGroup() {
   const timeFormat = useApp((s) => s.settings.timeFormat);
   const update = useApp((s) => s.updateSettings);
   const arabicNames = usePrefs((s) => s.arabicNames);
+  const minimal = usePrefs((s) => s.minimal);
   const setPrefs = usePrefs((s) => s.set);
 
   return (
     <Group title="Appearance" footer="The colours follow the sky where you are, from dawn to night.">
+      <Row label="Minimal mode" hint={minimal ? "Only Today and Settings" : "Hide History and Stats"}>
+        <Switch label="Minimal mode" checked={minimal} onChange={(on) => setPrefs({ minimal: on })} />
+      </Row>
       <Row label="Arabic names" hint="Shown beside each prayer name">
         <Switch label="Arabic names" checked={arabicNames} onChange={(on) => setPrefs({ arabicNames: on })} />
       </Row>

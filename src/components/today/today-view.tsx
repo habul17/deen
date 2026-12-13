@@ -67,7 +67,7 @@ export function TodayView() {
           : { title: "Isha", line: null };
 
   const ishaPending = t < times.FAJR.start.getTime() && !yesterday.get("ISHA") && !yesterday.excused;
-  const holdHint = prefs.loaded && !prefs.holdHintSeen && !day.excused;
+  const holdHint = prefs.loaded && !prefs.minimal && !prefs.holdHintSeen && !day.excused;
   const seeHint = () => prefs.set({ holdHintSeen: true });
 
   return (

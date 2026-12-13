@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
+import { usePrefs } from "@/store/prefs-store";
 
 const TABS = [
   { href: "/today", label: "Today" },
@@ -10,13 +11,20 @@ const TABS = [
   { href: "/stats", label: "Stats" },
 ] as const;
 
+/** Minimal mode keeps only today's prayers and a way to Settings. */
+const MINIMAL_TABS = [
+  { href: "/today", label: "Today" },
+  { href: "/settings", label: "Settings" },
+] as const;
+
 export function Nav() {
   const pathname = usePathname();
+  const minimal = usePrefs((s) => s.minimal);
 
   return (
     <nav aria-label="Primary" className={cn("tabs-fade fixed inset-x-0 bottom-0 z-40", pathname.startsWith("/today") && "zone-l")}>
       <ul className="mx-auto flex max-w-[440px] justify-center gap-10 pt-6 pb-[max(env(safe-area-inset-bottom),1.375rem)] text-[0.8125rem]">
-        {TABS.map(({ href, label }) => {
+        {(minimal ? MINIMAL_TABS : TABS).map(({ href, label }) => {
           const on = pathname.startsWith(href);
           return (
             <li key={href}>
