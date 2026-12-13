@@ -20,6 +20,8 @@ type Props = {
   current?: PrayerKey | null;
   /** Its time is nearly up and it isn't marked yet. */
   nudge?: boolean;
+  /** Fill the available height with large rows (minimal mode). */
+  roomy?: boolean;
   onHold?: () => void;
 };
 
@@ -28,7 +30,7 @@ export function prayerName(p: PrayerKey, friday: boolean) {
 }
 
 /** The day's prayers as quiet lines. Tap to mark, tap again to undo, hold for details. */
-export function PrayerList({ date, now, times, current = null, nudge = false, onHold }: Props) {
+export function PrayerList({ date, now, times, current = null, nudge = false, roomy = false, onHold }: Props) {
   const day = useDay(date);
   const tahajjud = useApp((s) => s.settings.tahajjudEnabled);
   const timeFormat = useApp((s) => s.settings.timeFormat);
@@ -58,9 +60,9 @@ export function PrayerList({ date, now, times, current = null, nudge = false, on
 
   return (
     <>
-      <ol aria-label="Prayers" className="divide-y divide-line">
+      <ol aria-label="Prayers" className={cn("divide-y divide-line", roomy && "flex flex-1 flex-col")}>
         {order.map((p) => (
-          <li key={p}>
+          <li key={p} className={cn(roomy && "flex min-h-14 flex-1")}>
             <PrayerRow
               name={label(p)}
               arabic={arabicNames ? arabic(p) : null}
@@ -70,6 +72,7 @@ export function PrayerList({ date, now, times, current = null, nudge = false, on
               nudge={p === current && nudge}
               future={now < times[p].start}
               excused={day.excused}
+              roomy={roomy}
               pop={popped === p}
               onTap={() => toggle(p)}
               onHold={() => {
@@ -106,6 +109,7 @@ type RowProps = {
   nudge: boolean;
   future: boolean;
   excused: boolean;
+  roomy: boolean;
   pop: boolean;
   onTap: () => void;
   onHold: () => void;
@@ -113,7 +117,7 @@ type RowProps = {
 
 const HOLD_MS = 480;
 
-function PrayerRow({ name, arabic, time, log, current, nudge, future, excused, pop, onTap, onHold }: RowProps) {
+function PrayerRow({ name, arabic, time, log, current, nudge, future, excused, roomy, pop, onTap, onHold }: RowProps) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const origin = useRef<{ x: number; y: number } | null>(null);
   const held = useRef(false);
@@ -135,8 +139,13 @@ function PrayerRow({ name, arabic, time, log, current, nudge, future, excused, p
       aria-pressed={prayed}
       aria-label={`${name}, ${time}, ${state}`}
       className={cn(
-        "grid w-full grid-cols-[1fr_auto_1.75rem] items-center gap-3.5 text-left select-none [-webkit-touch-callout:none]",
-        current ? "py-[1.0625rem] text-[1.3125rem] font-semibold" : "py-[0.8125rem] text-base",
+        "grid w-full items-center gap-3.5 text-left select-none [-webkit-touch-callout:none]",
+        roomy ? "grid-cols-[1fr_auto_2rem]" : "grid-cols-[1fr_auto_1.75rem]",
+        roomy
+          ? cn("text-[1.375rem]", current ? "font-semibold" : "font-normal")
+          : current
+            ? "py-[1.0625rem] text-[1.3125rem] font-semibold"
+            : "py-[0.8125rem] text-base",
         disabled && "text-ink-soft",
         excused && "opacity-70",
       )}
@@ -180,19 +189,21 @@ function PrayerRow({ name, arabic, time, log, current, nudge, future, excused, p
           </span>
         )}
       </span>
-      <span className={cn("tnum", current ? "text-base text-ink" : "text-sm font-normal text-ink-soft")}>{time}</span>
-      <Ring current={current} prayed={prayed} missed={missed} nudge={nudge} pop={pop} />
+      <span className={cn("tnum", roomy ? "text-[1.0625rem]" : "text-sm", current ? "text-ink" : "font-normal text-ink-soft", current && !roomy && "text-base")}>
+        {time}
+      </span>
+      <Ring current={current} prayed={prayed} missed={missed} nudge={nudge} pop={pop} roomy={roomy} />
     </button>
   );
 }
 
-function Ring({ current, prayed, missed, nudge, pop }: { current: boolean; prayed: boolean; missed: boolean; nudge: boolean; pop: boolean }) {
+function Ring({ current, prayed, missed, nudge, pop, roomy }: { current: boolean; prayed: boolean; missed: boolean; nudge: boolean; pop: boolean; roomy: boolean }) {
   return (
     <span
       aria-hidden
       className={cn(
         "grid place-items-center justify-self-end rounded-full",
-        current ? "size-7" : "size-6",
+        roomy ? "size-8" : current ? "size-7" : "size-6",
         prayed
           ? cn("bg-ink text-btn-ink", pop && "animate-pop")
           : current

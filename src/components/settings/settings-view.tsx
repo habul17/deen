@@ -481,10 +481,35 @@ function AppearanceGroup() {
   const timeFormat = useApp((s) => s.settings.timeFormat);
   const update = useApp((s) => s.updateSettings);
   const arabicNames = usePrefs((s) => s.arabicNames);
+  const minimal = usePrefs((s) => s.minimal);
+  const plainTheme = usePrefs((s) => s.plainTheme);
   const setPrefs = usePrefs((s) => s.set);
 
   return (
-    <Group title="Appearance" footer="The colours follow the sky where you are, from dawn to night.">
+    <Group
+      title="Appearance"
+      footer={minimal ? "History and Stats are hidden while minimal mode is on. Your data is kept." : "The colours follow the sky where you are, from dawn to night."}
+    >
+      <Row label="Minimal mode" hint="Plain screen, just your prayers">
+        <Switch label="Minimal mode" checked={minimal} onChange={(on) => setPrefs({ minimal: on })} />
+      </Row>
+      {minimal && (
+        <Row label="Background">
+          <div className="w-[200px]">
+            <Segmented
+              label="Minimal background"
+              size="sm"
+              value={plainTheme}
+              onChange={(plainTheme) => setPrefs({ plainTheme })}
+              options={[
+                { value: "auto", label: "Auto" },
+                { value: "light", label: "Light" },
+                { value: "dark", label: "Dark" },
+              ]}
+            />
+          </div>
+        </Row>
+      )}
       <Row label="Arabic names" hint="Shown beside each prayer name">
         <Switch label="Arabic names" checked={arabicNames} onChange={(on) => setPrefs({ arabicNames: on })} />
       </Row>

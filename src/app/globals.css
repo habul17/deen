@@ -281,3 +281,82 @@
     linear-gradient(to top, var(--vl) 55%, transparent),
     linear-gradient(to top, var(--s3) 55%, transparent);
 }
+
+/*
+ * Minimal mode: a flat background in place of the sky, and one ink everywhere.
+ * data-plain is "light", "dark" or "auto" (follow the device).
+ */
+:root[data-plain="light"],
+:root[data-plain="light"] .zone-t,
+:root[data-plain="light"] .zone-l,
+:root[data-plain="light"] .surface {
+  --plain-bg: #ffffff;
+  --ink: #111214;
+  --ink-soft: rgb(17 18 20 / 0.6);
+  --line: rgb(17 18 20 / 0.1);
+  --btn-ink: #ffffff;
+  --danger: #b4321f;
+}
+:root[data-plain="dark"],
+:root[data-plain="dark"] .zone-t,
+:root[data-plain="dark"] .zone-l,
+:root[data-plain="dark"] .surface {
+  --plain-bg: #0b0b0c;
+  --ink: #f2f2f3;
+  --ink-soft: rgb(242 242 243 / 0.6);
+  --line: rgb(242 242 243 / 0.12);
+  --btn-ink: #0b0b0c;
+  --danger: #ff9c86;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-plain="auto"],
+  :root[data-plain="auto"] .zone-t,
+  :root[data-plain="auto"] .zone-l,
+  :root[data-plain="auto"] .surface {
+    --plain-bg: #ffffff;
+    --ink: #111214;
+    --ink-soft: rgb(17 18 20 / 0.6);
+    --line: rgb(17 18 20 / 0.1);
+    --btn-ink: #ffffff;
+    --danger: #b4321f;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-plain="auto"],
+  :root[data-plain="auto"] .zone-t,
+  :root[data-plain="auto"] .zone-l,
+  :root[data-plain="auto"] .surface {
+    --plain-bg: #0b0b0c;
+    --ink: #f2f2f3;
+    --ink-soft: rgb(242 242 243 / 0.6);
+    --line: rgb(242 242 243 / 0.12);
+    --btn-ink: #0b0b0c;
+    --danger: #ff9c86;
+  }
+}
+:root[data-plain="auto"] {
+  color-scheme: light dark;
+}
+:root[data-plain="light"] {
+  color-scheme: light;
+}
+:root[data-plain="dark"] {
+  color-scheme: dark;
+}
+:root[data-plain] body {
+  background-color: var(--plain-bg);
+}
+:root[data-plain] .sky {
+  background: var(--plain-bg);
+}
+:root[data-plain] .sky > * {
+  display: none;
+}
+:root[data-plain] .tabs-fade {
+  background: linear-gradient(to top, var(--plain-bg) 70%, transparent);
+}
+/* Sheets and menus match the flat background instead of the sky's mode. */
+:root[data-plain] .surface {
+  background-color: color-mix(in srgb, var(--plain-bg) 94%, var(--ink));
+  color-scheme: inherit;
+}
