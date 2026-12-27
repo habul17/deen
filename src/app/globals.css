@@ -369,8 +369,8 @@
 }
 
 /* Minimal mode fits the screen exactly, so the page itself must not move. */
-:root:has(.minimal-day),
-:root:has(.minimal-day) body {
+:root[data-locked],
+:root[data-locked] body {
   overflow: hidden;
   overscroll-behavior: none;
 }
