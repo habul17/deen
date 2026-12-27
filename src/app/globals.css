@@ -360,3 +360,24 @@
   background-color: color-mix(in srgb, var(--plain-bg) 94%, var(--ink));
   color-scheme: inherit;
 }
+
+/* Minimal mode's focused prayer. Slightly under full white at night so a large block isn't harsh. */
+:root[data-plain] {
+  --plain-ink: var(--ink);
+  --plain-solid: color-mix(in srgb, var(--ink) 95%, var(--plain-bg));
+}
+.minimal-solid {
+  --ink: var(--plain-bg);
+  --ink-soft: color-mix(in srgb, var(--plain-bg) 72%, transparent);
+  --btn-ink: var(--plain-ink);
+  color: var(--ink);
+  background-color: var(--plain-solid);
+}
+.minimal-in {
+  animation: minimal-in 0.5s var(--ease-out);
+}
+@keyframes minimal-in {
+  from {
+    opacity: 0;
+  }
+}

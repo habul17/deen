@@ -12,6 +12,7 @@ import { useNow } from "@/hooks/use-now";
 import { useDay, useDayTimes, useTimeZone, useTodayKey } from "@/hooks/use-prayer-day";
 import { PrayerList, prayerName } from "./prayer-list";
 import { DaySheet } from "./day-sheet";
+import { MinimalDay } from "./minimal-day";
 
 const NUDGE_MS = 20 * 60_000;
 
@@ -48,19 +49,12 @@ export function TodayView() {
   }, [setLog]);
 
   if (!times) return <NoLocation />;
+  if (prefs.minimal) return <MinimalDay today={today} now={now} times={times} />;
 
   const t = now.getTime();
   const current = FARD.find((k) => t >= times[k].start.getTime() && t < times[k].end.getTime()) ?? null;
   const next = FARD.find((k) => t < times[k].start.getTime()) ?? null;
 
-  // Minimal mode: nothing but the day's prayers, their times and a tick, filling the screen.
-  if (prefs.minimal) {
-    return (
-      <div className="flex flex-1 flex-col pt-2">
-        <PrayerList date={today} now={now} times={times} current={current} roomy />
-      </div>
-    );
-  }
   const nudge = Boolean(current && !day.get(current) && times[current].end.getTime() - t <= NUDGE_MS);
   const allDone = day.prayed === FARD.length;
   const fmt = (d: Date) => formatTime(d, tz, timeFormat);
@@ -76,7 +70,7 @@ export function TodayView() {
           : { title: "Isha", line: null };
 
   const ishaPending = t < times.FAJR.start.getTime() && !yesterday.get("ISHA") && !yesterday.excused;
-  const holdHint = prefs.loaded && !prefs.minimal && !prefs.holdHintSeen && !day.excused;
+  const holdHint = prefs.loaded && !prefs.holdHintSeen && !day.excused;
   const seeHint = () => prefs.set({ holdHintSeen: true });
 
   return (
