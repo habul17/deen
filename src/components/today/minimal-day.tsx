@@ -10,6 +10,7 @@ import type { LogData } from "@/lib/sync";
 import { emptyLog, useApp } from "@/store/app-store";
 import { usePrefs } from "@/store/prefs-store";
 import { useToast } from "@/store/toast-store";
+import { Swap } from "@/components/ui/swap";
 import { useDay, useDayTimes, useTimeZone } from "@/hooks/use-prayer-day";
 import { useTapOrHold } from "@/hooks/use-tap-or-hold";
 import { PrayerSheet } from "./prayer-sheet";
@@ -90,31 +91,36 @@ export function MinimalDay({ today, now, times }: { today: DayKey; now: Date; ti
 
   return (
     <>
-      <section className="flex flex-1 flex-col pt-[clamp(0rem,8dvh-2.75rem,3rem)] pb-4">
-        {focus ? (
-          <Focus key={focus.id} item={focus} now={t} since={waitingSince(items, focus, times, eveTimes)} />
-        ) : (
-          <>
-            <h1 className={TITLE}>Excused</h1>
-            <p className="mt-4 text-[1.1875rem] text-ink-soft">No prayers expected today</p>
-          </>
-        )}
-      </section>
-      <ol aria-label="Prayers" className="pb-3">
-        {items.map((item) => (
-          <li key={item.id}>
-            <Row
-              item={item}
-              arabic={arabicNames ? (item.prayer === "DHUHR" && item.friday ? JUMUAH.arabic : PRAYER_META[item.prayer].arabic) : null}
-              time={fmt(item.window.start)}
-              now={t}
-              focused={item.id === focus?.id}
-              onTap={() => toggle(item)}
-              onHold={() => setSheet(item)}
-            />
-          </li>
-        ))}
-      </ol>
+      {/* Pinned to the screen: the rows shrink to fit, so this page never scrolls. */}
+      <div className="minimal-day fixed inset-0 pt-[max(env(safe-area-inset-top),1rem)] pr-[env(safe-area-inset-right)] pb-[calc(4.5rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)]">
+        <div className="mx-auto flex h-full max-w-[440px] flex-col px-6 sideways:max-w-[880px] sideways:flex-row sideways:gap-10">
+          <section className="flex-1 pt-[clamp(0rem,8dvh-2.75rem,3rem)] pb-[2dvh] sideways:pt-0">
+            {focus ? (
+              <Focus item={focus} now={t} since={waitingSince(items, focus, times, eveTimes)} />
+            ) : (
+              <>
+                <h1 className={TITLE}>Excused</h1>
+                <p className="mt-[min(1rem,2dvh)] text-[min(1.1875rem,3.4dvh)] sideways:text-[min(1.1875rem,6dvh)] text-ink-soft">No prayers expected today</p>
+              </>
+            )}
+          </section>
+          <ol aria-label="Prayers" className="flex min-h-0 flex-col sideways:flex-1">
+            {items.map((item) => (
+              <li key={item.id} className="flex h-19 min-h-0 shrink">
+                <Row
+                  item={item}
+                  arabic={arabicNames ? (item.prayer === "DHUHR" && item.friday ? JUMUAH.arabic : PRAYER_META[item.prayer].arabic) : null}
+                  time={fmt(item.window.start)}
+                  now={t}
+                  focused={item.id === focus?.id}
+                  onTap={() => toggle(item)}
+                  onHold={() => setSheet(item)}
+                />
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
 
       {sheet && (
         <PrayerSheet
@@ -144,7 +150,7 @@ function waitingSince(items: Item[], { id, prayer, window }: Item, times: DayTim
 /** From here on the open prayer's circle pulses, as in the normal list. */
 const NUDGE_MS = 20 * 60_000;
 
-const TITLE = "display text-[min(25vw,22dvh,108px)] leading-[0.95] font-semibold tracking-[-0.045em] whitespace-nowrap";
+const TITLE = "display text-[min(25vw,15dvh,108px)] sideways:text-[min(11vw,28dvh)] leading-[0.95] font-semibold tracking-[-0.045em] whitespace-nowrap";
 
 function Focus({ item, now, since }: { item: Item; now: number; since: number }) {
   const start = item.window.start.getTime();
@@ -153,16 +159,30 @@ function Focus({ item, now, since }: { item: Item; now: number; since: number })
   // The line drains while a prayer's time runs out, and fills while waiting for the next one.
   const share = future ? (now - since) / (start - since) : (end - now) / (end - start);
   return (
-    <div className="minimal-in">
-      {item.note && <p className="mb-2 text-[1.0625rem] text-ink-soft">{item.note}</p>}
-      <h1 className={cn(TITLE, "-ml-[0.04em]")}>{prayerName(item.prayer, item.friday)}</h1>
-      <p className="mt-4 text-[1.1875rem] text-ink-soft">
-        {future ? "begins in " : "ends in "}
-        <b className="font-semibold text-ink">{formatCountdown((future ? start : end) - now)}</b>
+    <div>
+      <div className={cn("grid transition-[grid-template-rows] duration-500 ease-out-quint", item.note ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+        <div className="min-h-0 overflow-hidden text-[min(1.0625rem,3dvh)] text-ink-soft sideways:text-[min(1.0625rem,5dvh)]">
+          <Swap id={item.note ?? ""} text={item.note ?? ""} className="pb-[1dvh]" />
+        </div>
+      </div>
+      <h1 className={cn(TITLE, "-ml-[0.04em]")}>
+        <Swap id={item.id} text={prayerName(item.prayer, item.friday)} />
+      </h1>
+      <p className="mt-[min(1rem,2dvh)] text-[min(1.1875rem,3.4dvh)] text-ink-soft sideways:text-[min(1.1875rem,6dvh)]">
+        <Swap id={`${item.id}|${future}`} text={`${future ? "begins in" : "ends in"}|${formatCountdown((future ? start : end) - now)}`}>
+          {(line) => {
+            const [verb, left] = line.split("|");
+            return (
+              <>
+                {verb} <Swap id={left} text={left} className="font-semibold text-ink" />
+              </>
+            );
+          }}
+        </Swap>
       </p>
-      <div aria-hidden className="mt-5 h-[3px] overflow-hidden rounded-full bg-line">
+      <div aria-hidden className="mt-[min(1.25rem,2.4dvh)] h-[3px] overflow-hidden rounded-full bg-line">
         <div
-          className={cn("h-full rounded-full transition-[width] duration-700 ease-out-quint", future ? "bg-ink-soft" : "bg-ink")}
+          className={cn("h-full rounded-full transition-[width,background-color] duration-700 ease-out-quint", future ? "bg-ink-soft" : "bg-ink")}
           style={{ width: `${Math.min(1, Math.max(0, share)) * 100}%` }}
         />
       </div>
@@ -192,8 +212,8 @@ function Row({ item, arabic, time, now, focused, onTap, onHold }: RowProps) {
       aria-pressed={prayed}
       aria-label={`${note ? `${name}, ${note.toLowerCase()}` : name}, ${time}, ${state}`}
       className={cn(
-        "flex h-[clamp(2.75rem,7.75dvh,4.75rem)] w-full items-center gap-4 text-left text-[1.25rem] select-none [-webkit-touch-callout:none]",
-        "transition-[scale] duration-300 ease-out-quint",
+        "flex h-full w-full items-center gap-4 text-left text-[min(1.25rem,3.4dvh)] select-none sideways:text-[min(1.25rem,5dvh)] [-webkit-touch-callout:none]",
+        "transition-[scale,color,font-weight] duration-500 ease-out-quint",
         focused ? "font-semibold" : (disabled || log || optional) && "text-ink-soft",
         !disabled && "active:scale-[0.985]",
       )}
@@ -202,15 +222,15 @@ function Row({ item, arabic, time, now, focused, onTap, onHold }: RowProps) {
       {/* One line high and wrapping: a note or Arabic name that does not fit drops out of sight whole. */}
       <span className="flex h-[1.75em] min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 overflow-hidden leading-[1.75em]">
         <span className="shrink-0">{name}</span>
-        {note && <span className="text-[0.8125rem] font-normal text-ink-soft">{note}</span>}
+        {note && <span className="text-[0.65em] font-normal text-ink-soft">{note}</span>}
         {arabic && (
-          <span lang="ar" dir="rtl" className="font-arabic text-[1rem] leading-[inherit] font-normal text-ink-soft">
+          <span lang="ar" dir="rtl" className="font-arabic text-[0.8em] leading-[inherit] font-normal text-ink-soft">
             {arabic}
           </span>
         )}
       </span>
-      <Clock time={time} className="text-[1.0625rem]" />
-      <Tick prayed={prayed} missed={missed} future={disabled} soft={optional} nudge={nudge} className="size-7" />
+      <Clock time={time} className="text-[0.85em]" />
+      <Tick prayed={prayed} missed={missed} future={disabled} soft={optional} nudge={nudge} className="size-[1.4em]" />
     </button>
   );
 }

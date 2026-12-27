@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* A phone held sideways. */
+@custom-variant sideways {
+  @media (orientation: landscape) and (max-height: 500px) {
+    @slot;
+  }
+}
+
 /*
  * The whole app sits on a live sky. src/lib/sky.ts paints these variables onto <html> for the
  * current minute: the gradient (--s1..3) and, for each zone of the screen, an ink colour plus the
@@ -361,12 +368,32 @@
   color-scheme: inherit;
 }
 
-/* Minimal mode: a new focus fades in. */
-.minimal-in {
-  animation: minimal-in 0.5s var(--ease-out);
+/* Minimal mode fits the screen exactly, so the page itself must not move. */
+:root:has(.minimal-day),
+:root:has(.minimal-day) body {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
-@keyframes minimal-in {
-  from {
+.minimal-day {
+  touch-action: pinch-zoom;
+}
+/* Text giving way to other text (ui/swap.tsx). */
+.swap-out {
+  animation: swap-out 0.2s ease-out forwards;
+}
+.swap-in {
+  animation: swap-in 0.8s var(--ease-out) backwards;
+}
+@keyframes swap-out {
+  to {
     opacity: 0;
+    transform: translateY(-0.16em);
+  }
+}
+@keyframes swap-in {
+  0%,
+  25% {
+    opacity: 0;
+    transform: translateY(0.14em);
   }
 }
