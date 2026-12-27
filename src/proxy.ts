@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
+import { GUEST_MODE } from "@/lib/guest";
 
 const APP_ROUTES = ["/today", "/history", "/stats", "/settings", "/onboarding"];
 const AUTH_ROUTES = ["/sign-in", "/sign-up"];
@@ -7,6 +8,12 @@ const AUTH_ROUTES = ["/sign-in", "/sign-up"];
 // Optimistic redirects based on cookie presence only. Real authorization happens in the API routes.
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // No login: go straight to the app. /sign-in stays reachable by address for accounts made earlier.
+  if (GUEST_MODE) {
+    return pathname === "/" || pathname === "/sign-up" ? NextResponse.redirect(new URL("/today", request.url)) : NextResponse.next();
+  }
+
   const hasSession = Boolean(getSessionCookie(request));
 
   if (!hasSession && APP_ROUTES.some((r) => pathname.startsWith(r))) {
