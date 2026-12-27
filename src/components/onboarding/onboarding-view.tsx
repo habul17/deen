@@ -10,6 +10,7 @@ import { FARD, METHODS, PRAYER_META, suggestCalculation } from "@/lib/prayer/con
 import { computeDay } from "@/lib/prayer/times";
 import type { Place } from "@/lib/location";
 import { enablePush, pushSupport } from "@/lib/push-client";
+import { isGuest } from "@/lib/guest";
 import type { SettingsData } from "@/lib/sync";
 import { useApp } from "@/store/app-store";
 import { useBootstrap } from "@/components/shell/app-shell";
@@ -92,7 +93,7 @@ export function OnboardingView() {
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className="flex flex-1 flex-col"
           >
-            {step === "welcome" && <Welcome name={user?.name ?? ""} onNext={() => go("location")} />}
+            {step === "welcome" && <Welcome name={isGuest(user) ? "" : (user?.name ?? "")} onNext={() => go("location")} />}
             {step === "location" && (
               <LocationStep
                 current={settings.locationName}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BellOff, Check, ChevronRight, Download, LoaderCircle, LogOut, MapPin, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { authClient } from "@/lib/auth-client";
+import { isGuest } from "@/lib/guest";
 import { formatTime } from "@/lib/date";
 import { FARD, HIGH_LAT_RULES, METHODS, PRAYER_META, type PrayerKey } from "@/lib/prayer/constants";
 import { computeDay, type Adjustment } from "@/lib/prayer/times";
@@ -38,6 +39,7 @@ export function SettingsView() {
   const update = useApp((st) => st.updateSettings);
   const [sheet, setSheet] = useState<null | "location" | "method" | "highlat" | "delete" | PrayerKey | "SUNRISE">(null);
   const close = () => setSheet(null);
+  const guest = isGuest(user);
 
   return (
     <div className="pt-6">
@@ -45,7 +47,7 @@ export function SettingsView() {
 
       <div className="mt-8 space-y-9">
         <div className="space-y-9">
-          {user && (
+          {user && !guest && (
             <div className="flex items-center gap-4">
               <Avatar name={user.name} image={user.image} size={48} />
               <div className="min-w-0 flex-1">
@@ -101,14 +103,21 @@ export function SettingsView() {
           <NotificationsGroup />
           <AppearanceGroup />
 
-          <Group title="Your data" footer="Everything you log is private to your account. Export it any time.">
+          <Group
+            title="Your data"
+            footer={
+              guest
+                ? "There is no login, so your prayers can only be opened from this browser. Clearing its data loses them: export a backup now and then."
+                : "Everything you log is private to your account. Export it any time."
+            }
+          >
             <ButtonRow label="Export as CSV" hint="One row per prayer, for spreadsheets" icon={<Download className="size-4 text-ink-soft" strokeWidth={1.75} />} onClick={exportCsv} />
             <ButtonRow label="Export as JSON" hint="Complete backup, including settings" icon={<Download className="size-4 text-ink-soft" strokeWidth={1.75} />} onClick={exportJson} />
           </Group>
 
-          <Group title="Account">
-            <SignOutRow />
-            <ButtonRow label={<span className="text-danger">Delete account</span>} icon={<Trash2 className="size-4 text-danger" strokeWidth={1.75} />} onClick={() => setSheet("delete")} />
+          <Group title={guest ? "Start over" : "Account"}>
+            {!guest && <SignOutRow />}
+            <ButtonRow label={<span className="text-danger">{guest ? "Erase everything" : "Delete account"}</span>} icon={<Trash2 className="size-4 text-danger" strokeWidth={1.75} />} onClick={() => setSheet("delete")} />
           </Group>
 
           <p className="pb-4 text-center text-[0.75rem] leading-relaxed text-ink-soft">
@@ -554,6 +563,7 @@ function SignOutRow() {
 }
 
 function DeleteSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const guest = useApp((s) => isGuest(s.user));
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -565,7 +575,7 @@ function DeleteSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
     const res = await fetch("/api/account", { method: "DELETE" }).catch(() => null);
     if (!res?.ok) {
       setBusy(false);
-      setError("Couldn't delete your account. Check your connection and try again.");
+      setError("Couldn't delete your data. Check your connection and try again.");
       return;
     }
     await authClient.signOut().catch(() => {});
@@ -574,7 +584,7 @@ function DeleteSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Delete account" description="This permanently erases your account and every prayer, note and setting. It can't be undone.">
+    <Sheet open={open} onClose={onClose} title={guest ? "Erase everything" : "Delete account"} description="This permanently erases every prayer, note and setting. It can't be undone.">
       <div className="space-y-4">
         <div>
           <label htmlFor="confirm-delete" className="mb-1.5 block text-[0.8125rem] text-ink-soft">

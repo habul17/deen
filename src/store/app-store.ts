@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { del, get, set } from "idb-keyval";
+import { GUEST_MODE, startGuestSession } from "@/lib/guest";
 import type { FardKey, PrayerKey } from "@/lib/prayer/constants";
 import {
   DEFAULT_SETTINGS,
@@ -170,11 +171,12 @@ export const useApp = create<State>((setState, getState) => {
       let res: Response;
       try {
         res = await fetch("/api/sync", { cache: "no-store" });
+        if (res.status === 401 && GUEST_MODE && (await startGuestSession())) res = await fetch("/api/sync", { cache: "no-store" });
       } catch {
         setState({ syncState: "offline", ready: true });
         return;
       }
-      if (res.status === 401) return handleUnauthorized();
+      if (res.status === 401 && !GUEST_MODE) return handleUnauthorized();
       if (!res.ok) {
         setState({ syncState: "error", ready: true });
         return;
@@ -217,7 +219,13 @@ export const useApp = create<State>((setState, getState) => {
               scheduleFlush((retryDelay = Math.min(retryDelay * 2, 60_000)));
               return;
             }
-            if (res.status === 401) return handleUnauthorized();
+            if (res.status === 401) {
+              if (!GUEST_MODE) return handleUnauthorized();
+              setState({ syncState: "error" });
+              // Reopens the private space, then sends whatever is still queued for it.
+              setTimeout(() => void getState().refresh(), 0);
+              return;
+            }
             if (!res.ok) {
               setState({ syncState: "error" });
               // A malformed op would block the queue forever; drop the batch after a client error.
