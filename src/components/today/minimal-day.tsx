@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { addDays, formatCountdown, formatTime, type DayKey } from "@/lib/date";
@@ -35,6 +35,16 @@ export function MinimalDay({ today, now, times }: { today: DayKey; now: Date; ti
   const arabicNames = usePrefs((s) => s.arabicNames);
   const toast = useToast((s) => s.show);
   const [sheet, setSheet] = useState<Item | null>(null);
+
+  // Only while this page is showing. The router keeps it mounted but hidden behind other tabs,
+  // so the lock has to follow the effect, not the markup.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.locked = "";
+    return () => {
+      delete root.dataset.locked;
+    };
+  }, []);
 
   const t = now.getTime();
   const fmt = (d: Date) => formatTime(d, tz, timeFormat);
