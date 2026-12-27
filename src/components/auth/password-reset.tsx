@@ -34,7 +34,7 @@ export function ForgotPassword() {
         <MailCheck className="size-7" strokeWidth={1.5} />
         <h1 className="display mt-5 text-[2.75rem] leading-[0.95] font-semibold">Check your inbox</h1>
         <p className="mt-3 text-[1rem] text-ink-soft">If an account exists for that email, a reset link is on its way. It expires in one hour.</p>
-        <ButtonLink href="/sign-in" variant="secondary" size="lg" className="mt-8 w-full">
+        <ButtonLink href="/sign-in?account" variant="secondary" size="lg" className="mt-8 w-full">
           Back to sign in
         </ButtonLink>
       </div>
@@ -95,7 +95,7 @@ export function ResetPassword() {
       <div>
         <h1 className="display text-[2.75rem] leading-[0.95] font-semibold">Password updated</h1>
         <p className="mt-3 text-[1rem] text-ink-soft">You can now sign in with your new password.</p>
-        <ButtonLink href="/sign-in" size="lg" className="mt-8 w-full">
+        <ButtonLink href="/sign-in?account" size="lg" className="mt-8 w-full">
           Sign in
         </ButtonLink>
       </div>
@@ -132,7 +132,7 @@ export function ResetPassword() {
 
 function BackLink() {
   return (
-    <Link href="/sign-in" className="mb-8 inline-flex items-center gap-1.5 text-[0.875rem] text-ink-soft hover:text-ink">
+    <Link href="/sign-in?account" className="mb-8 inline-flex items-center gap-1.5 text-[0.875rem] text-ink-soft hover:text-ink">
       <ArrowLeft className="size-4" strokeWidth={1.75} />
       Sign in
     </Link>
