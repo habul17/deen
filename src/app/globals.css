@@ -360,3 +360,13 @@
   background-color: color-mix(in srgb, var(--plain-bg) 94%, var(--ink));
   color-scheme: inherit;
 }
+
+/* Minimal mode: a new focus fades in. */
+.minimal-in {
+  animation: minimal-in 0.5s var(--ease-out);
+}
+@keyframes minimal-in {
+  from {
+    opacity: 0;
+  }
+}

@@ -9,9 +9,11 @@ const AUTH_ROUTES = ["/sign-in", "/sign-up"];
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // No login: go straight to the app. /sign-in stays reachable by address for accounts made earlier.
+  // No login: go straight to the app. /sign-in?account still opens the form for accounts made earlier.
   if (GUEST_MODE) {
-    return pathname === "/" || pathname === "/sign-up" ? NextResponse.redirect(new URL("/today", request.url)) : NextResponse.next();
+    const wantsForm = pathname === "/sign-in" && request.nextUrl.searchParams.has("account");
+    const skip = pathname === "/" || AUTH_ROUTES.includes(pathname);
+    return skip && !wantsForm ? NextResponse.redirect(new URL("/today", request.url)) : NextResponse.next();
   }
 
   const hasSession = Boolean(getSessionCookie(request));
