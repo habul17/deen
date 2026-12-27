@@ -90,9 +90,9 @@ export function MinimalDay({ today, now, times }: { today: DayKey; now: Date; ti
 
   return (
     <>
-      <section className="flex flex-1 flex-col pt-[clamp(0.5rem,5dvh,3rem)] pb-6">
+      <section className="flex flex-1 flex-col pt-[clamp(0rem,8dvh-2.75rem,3rem)] pb-4">
         {focus ? (
-          <Focus key={focus.id} item={focus} now={t} since={waitingSince(items, focus, times)} />
+          <Focus key={focus.id} item={focus} now={t} since={waitingSince(items, focus, times, eveTimes)} />
         ) : (
           <>
             <h1 className={TITLE}>Excused</h1>
@@ -133,14 +133,18 @@ export function MinimalDay({ today, now, times }: { today: DayKey; now: Date; ti
 }
 
 /** When the wait for a prayer began: the start of the one before it, or sunrise for Dhuhr. */
-function waitingSince(items: Item[], { id, prayer, window }: Item, times: DayTimes) {
+function waitingSince(items: Item[], { id, prayer, window }: Item, times: DayTimes, eveTimes: DayTimes | null) {
   if (prayer === "DHUHR") return times.sunrise.getTime();
   if (id === "tomorrow") return times.ISHA.start.getTime();
+  if (prayer === "FAJR") return eveTimes?.ISHA.start.getTime() ?? window.start.getTime() - 6 * 3_600_000;
   const before = items[items.findIndex((i) => i.id === id) - 1];
-  return before && prayer !== "FAJR" ? before.window.start.getTime() : window.start.getTime() - 6 * 3_600_000;
+  return (before ?? items[0]).window.start.getTime();
 }
 
-const TITLE = "display text-[clamp(4rem,25vw,6.75rem)] leading-[0.95] font-semibold tracking-[-0.045em] whitespace-nowrap";
+/** From here on the open prayer's circle pulses, as in the normal list. */
+const NUDGE_MS = 20 * 60_000;
+
+const TITLE = "display text-[min(25vw,22dvh,108px)] leading-[0.95] font-semibold tracking-[-0.045em] whitespace-nowrap";
 
 function Focus({ item, now, since }: { item: Item; now: number; since: number }) {
   const start = item.window.start.getTime();
@@ -156,7 +160,7 @@ function Focus({ item, now, since }: { item: Item; now: number; since: number })
         {future ? "begins in " : "ends in "}
         <b className="font-semibold text-ink">{formatCountdown((future ? start : end) - now)}</b>
       </p>
-      <div aria-hidden className="mt-6 h-[3px] overflow-hidden rounded-full bg-line">
+      <div aria-hidden className="mt-5 h-[3px] overflow-hidden rounded-full bg-line">
         <div
           className={cn("h-full rounded-full transition-[width] duration-700 ease-out-quint", future ? "bg-ink-soft" : "bg-ink")}
           style={{ width: `${Math.min(1, Math.max(0, share)) * 100}%` }}
@@ -178,6 +182,7 @@ function Row({ item, arabic, time, now, focused, onTap, onHold }: RowProps) {
   // Voluntary, so an empty one never asks for attention.
   const optional = item.prayer === "TAHAJJUD";
   const press = useTapOrHold({ disabled, onTap, onHold });
+  const nudge = focused && !future && item.window.end.getTime() - now <= NUDGE_MS;
   const state = excused ? "excused" : prayed ? "prayed" : missed ? "missed" : future ? "not yet" : "not marked";
 
   return (
@@ -187,24 +192,25 @@ function Row({ item, arabic, time, now, focused, onTap, onHold }: RowProps) {
       aria-pressed={prayed}
       aria-label={`${note ? `${name}, ${note.toLowerCase()}` : name}, ${time}, ${state}`}
       className={cn(
-        "flex h-[clamp(2.75rem,7dvh,4rem)] w-full items-center gap-4 text-left text-[1.1875rem] select-none [-webkit-touch-callout:none]",
+        "flex h-[clamp(2.75rem,7.75dvh,4.75rem)] w-full items-center gap-4 text-left text-[1.25rem] select-none [-webkit-touch-callout:none]",
         "transition-[scale] duration-300 ease-out-quint",
         focused ? "font-semibold" : (disabled || log || optional) && "text-ink-soft",
         !disabled && "active:scale-[0.985]",
       )}
       {...press}
     >
-      <span className="flex min-w-0 flex-1 items-baseline gap-2.5">
-        <span className="truncate">{name}</span>
+      {/* One line high and wrapping: a note or Arabic name that does not fit drops out of sight whole. */}
+      <span className="flex h-[1.75em] min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 overflow-hidden leading-[1.75em]">
+        <span className="shrink-0">{name}</span>
         {note && <span className="text-[0.8125rem] font-normal text-ink-soft">{note}</span>}
         {arabic && (
-          <span lang="ar" dir="rtl" className="font-arabic text-[1rem] leading-none font-normal text-ink-soft">
+          <span lang="ar" dir="rtl" className="font-arabic text-[1rem] leading-[inherit] font-normal text-ink-soft">
             {arabic}
           </span>
         )}
       </span>
       <Clock time={time} className="text-[1.0625rem]" />
-      <Tick prayed={prayed} missed={missed} future={disabled} soft={optional} className="size-7" />
+      <Tick prayed={prayed} missed={missed} future={disabled} soft={optional} nudge={nudge} className="size-7" />
     </button>
   );
 }
@@ -215,19 +221,21 @@ function Clock({ time, className }: { time: string; className?: string }) {
   return (
     <span className={cn("whitespace-nowrap", className)}>
       {digits}
-      {suffix && <span className="ml-[0.2em] text-[0.7em] font-medium opacity-75">{suffix.trim()}</span>}
+      {suffix && <span className="ml-[0.2em] text-[0.7em] font-medium text-ink-soft">{suffix.trim()}</span>}
     </span>
   );
 }
 
-function Tick({ prayed, missed, future, soft, className }: { prayed: boolean; missed: boolean; future: boolean; soft?: boolean; className?: string }) {
+function Tick({ prayed, missed, future, soft, nudge, className }: { prayed: boolean; missed: boolean; future: boolean; soft?: boolean; nudge?: boolean; className?: string }) {
   return (
     <span
       className={cn(
         "grid shrink-0 place-items-center rounded-full",
         prayed
           ? "animate-pop bg-ink text-btn-ink"
-          : cn("border-2", future ? "border-line" : missed || soft ? "border-ink-soft text-ink-soft" : "border-ink"),
+          : nudge
+            ? "animate-breathe"
+            : cn("border-2", future ? "border-[color-mix(in_srgb,var(--ink)_36%,transparent)]" : missed || soft ? "border-ink-soft text-ink-soft" : "border-ink"),
         className,
       )}
     >
